@@ -145,6 +145,8 @@ function runMips(src) {
       case 'mflo': need(1); set(R_(a[0], ln), LO); break;
       case 'mfhi': need(1); set(R_(a[0], ln), HI); break;
       case 'beq': case 'bne': { need(3); const eq = reg[R_(a[0], ln)] === reg[R_(a[1], ln)]; const t = a[2].trim(); if (!(t in labels)) throw Error(`Rreshti ${ln}: etiketa “${t}” nuk ekziston`); if (eq === (op === 'beq')) pc = labels[t]; break; }
+      case 'jal': { need(1); const t = a[0].trim(); if (!(t in labels)) throw Error(`Rreshti ${ln}: etiketa “${t}” nuk ekziston`); reg[31] = pc; pc = labels[t]; break; }
+      case 'jr': need(1); pc = reg[R_(a[0], ln)]; break;
       case 'j': { need(1); const t = a[0].trim(); if (!(t in labels)) throw Error(`Rreshti ${ln}: etiketa “${t}” nuk ekziston`); pc = labels[t]; break; }
       case 'syscall': {
         const v = reg[2];
@@ -349,9 +351,9 @@ const LECTURES = [
     </ul>`,
     gens: [
       { name: 'Program i plotë', gen() {
-        const tpl = pick(['A/B*C-D', 'A/B*C+D', 'C+A/B*D', 'D-A/B+C', 'D+A/B-C', 'A*B-C/D', 'A+B*C-D']);
+        const tpl = pick(['A/B*C-D', 'A/B*C+D', 'C+A/B*D', 'D-A/B+C', 'D+A/B-C', 'A*B-C/D', 'A+B*C-D', 'A/B-D-C', 'D*C-A/B']);
         const v = {}; v.B = R(2, 9); v.A = v.B * R(2, 7); v.C = R(2, 9); v.D = R(1, 15);
-        if (tpl === 'A*B-C/D') { v.D = R(2, 5); v.C = v.D * R(1, 6); }
+        if (tpl === 'A*B-C/D' || tpl === 'D*C-A/B') { v.D = R(2, 5); v.C = v.D * R(1, 6); }
         const ans = Function('A', 'B', 'C', 'D', `return ${tpl.replace(/(\w)\/(\w)/g, 'Math.trunc($1/$2)')}`)(v.A, v.B, v.C, v.D);
         return { q: `Shkruani programin e plotë MIPS (.data dhe .text) që llogarit <b>${tpl.replace(/\*/g, '·')}</b> për <b>A = ${v.A}, B = ${v.B}, C = ${v.C}, D = ${v.D}</b> dhe e ruan rezultatin te <code>result</code>.`,
           type: 'mips', vals: v, answer: ans, sol: mipsSolution(tpl, v, ans) };
@@ -516,6 +518,91 @@ const LECTURES = [
       } },
     ]
   },
+  {
+    id: 'provime', week: 'Provime', title: 'Detyra nga provimet',
+    desc: 'Komplementi i dytë, IEEE 754, Hamming, adresimi, dizajni i RAM-it, procedura MIPS, teoria',
+    cheat: `<ul>
+      <li><b>Komplementi i dytë (n bit):</b> shkruaj |x| në binar, invertoji bitët, shto 1. Mbledh normalisht dhe injoro bartjen jashtë n bitëve.</li>
+      <li><b>IEEE 754 (32 bit):</b> 1 bit shenjë | 8 bit eksponent (E = e + 127) | 23 bit mantisë (pjesa pas “1,”).</li>
+      <li><b>Hamming (8 bit të dhëna → 12 bit):</b> pozicionet 1, 2, 4, 8 janë bitë pariteti (paritet çift); të dhënat shkojnë në 3, 5, 6, 7, 9, 10, 11, 12 (nga e majta). P<sub>k</sub> kontrollon pozicionet që në binar kanë bitin k ndezur.</li>
+      <li><b>Bitë adrese:</b> numri i njësive = madhësia ÷ AU; bitë = log₂(njësive). P.sh. 4 GB, AU = 2 B ⇒ 2³² / 2¹ = 2³¹ ⇒ 31 bit.</li>
+      <li>Procesor n-bitësh (adresë n bit) ⇒ 2ⁿ lokacione.</li>
+      <li><b>Dizajni i RAM-it:</b> M×w nga çipa m×w ⇒ M/m çipa; log₂M bit adrese, log₂(M/m) prej tyre shkojnë në dekoder.</li>
+    </ul>`,
+    gens: [
+      { name: 'Komplementi i dytë', gen() {
+        const n = 5; let a, b; do { a = -R(1, 15); b = R(1, 15); } while (a + b < -16 || a + b > 15);
+        const tc = x => ((x + 32) % 32).toString(2).padStart(n, '0'), s = a + b, pos = (-a).toString(2).padStart(n, '0');
+        const inv = pos.replace(/./g, c => c === '0' ? '1' : '0');
+        return { q: `Paraqitni numrat <b>${a}</b> dhe <b>${b}</b> në formën binare me <b>5 bit</b> (komplementi i dytë për negativin), pastaj llogaritni shumën.`, type: 'nums',
+          fields: [{ label: `${a} =`, answer: tc(a), bin: true }, { label: `${b} =`, answer: tc(b), bin: true }, { label: 'Shuma (binar) =', answer: tc(s), bin: true }],
+          sol: `${-a} = ${pos} → invertim: ${inv} → +1: <b>${tc(a)}</b><br>${b} = <b>${tc(b)}</b><br><pre>  ${tc(a)}\n+ ${tc(b)}\n= ${tc(s)}</pre>(bartja e 6-të injorohet) ⇒ <b>${tc(s)}</b> = ${s}` };
+      } },
+      { name: 'IEEE 754', gen() {
+        const ip = R(5, 200), fr = pick([0, 0.25, 0.5, 0.75, 0.125, 0.375, 0.625, 0.875]), x = (Math.random() < .5 ? -1 : 1) * (ip + fr);
+        const buf = new DataView(new ArrayBuffer(4)); buf.setFloat32(0, x);
+        const bits = buf.getUint32(0).toString(2).padStart(32, '0');
+        const ib = ip.toString(2), fb = fr ? fr.toString(2).slice(2) : '0', e = ib.length - 1;
+        return { q: `Paraqitni numrin <b>${String(x).replace('.', ',')}</b> në formën binare sipas formatit <b>single precision (IEEE 754)</b>.`, type: 'nums',
+          fields: [{ label: 'Shenja (1 bit)', answer: bits[0], bin: true }, { label: 'Eksponenti (8 bit)', answer: bits.slice(1, 9), bin: true }, { label: 'Mantisa (23 bit)', answer: bits.slice(9), bin: true }],
+          sol: `${ip} = ${ib}₂, ${fr} = 0,${fb}₂ ⇒ |x| = ${ib},${fb}₂<br>Normalizim: 1,${ib.slice(1)}${fb} × 2<sup>${e}</sup><br>Shenja: <b>${bits[0]}</b> (${x < 0 ? 'negativ' : 'pozitiv'})<br>Eksponenti: ${e} + 127 = ${e + 127} = <b>${bits.slice(1, 9)}</b><br>Mantisa: <b>${bits.slice(9)}</b><br>Rezultati: <code>${bits[0]} ${bits.slice(1, 9)} ${bits.slice(9)}</code>` };
+      } },
+      { name: 'Kodi i Hamming-ut', gen() {
+        const d = [...Array(8)].map(() => R(0, 1)).join('');
+        const code = Array(13).fill(null), dp = [3, 5, 6, 7, 9, 10, 11, 12];
+        dp.forEach((p, k) => code[p] = +d[k]);
+        const lines = [1, 2, 4, 8].map(p => { const cov = []; for (let i = 1; i <= 12; i++) if (i & p && i !== p) cov.push(i); code[p] = cov.reduce((s, i) => s ^ code[i], 0); return `P${p}: pozicionet ${cov.join(', ')} → ${cov.map(i => code[i]).join('⊕')} = <b>${code[p]}</b>`; });
+        const out = code.slice(1).join('');
+        return { q: `Shënoni vargun e fituar pas aplikimit të <b>kodit të Hamming-ut</b> mbi vargun <b>${d}</b>. <span class="hint">(paritet çift, bitët e paritetit në pozicionet 1, 2, 4, 8)</span>`, type: 'nums',
+          fields: [{ label: 'Vargu (12 bit)', answer: out, bin: true }],
+          sol: `Të dhënat në pozicionet 3, 5, 6, 7, 9, 10, 11, 12: <table><tr>${[...Array(12)].map((_, i) => `<th>${i + 1}</th>`).join('')}</tr><tr>${code.slice(1).map((b, i) => `<td>${[1, 2, 4, 8].includes(i + 1) ? `<b>${b}</b>` : b}</td>`).join('')}</tr></table>${lines.join('<br>')}<br>Rezultati: <b>${out}</b>` };
+      } },
+      { name: 'Bitë për adresim', gen() {
+        const [ram, re] = pick([[4, 32], [16, 34], [8, 33], [2, 31], [1, 30], [512, 29], [256, 28]].map(([n, e]) => [n >= 256 ? `${n} MB` : `${n} GB`, e]));
+        const [au, ae] = pick([['1 B (bajt)', 0], ['2 B (bajt)', 1], ['16 b (bit)', 1], ['32 b (bit)', 2], ['4 B (bajt)', 2], ['8 b (bit)', 0]]);
+        return { q: `Sa bit nevojiten për adresim për një RAM memorje <b>${ram}</b> për të cilën gjatësia e fjalës (Address Unit – AU) është <b>${au}</b>?`, type: 'num', answer: re - ae, unit: 'bit',
+          sol: `${ram} = 2<sup>${re}</sup> B; AU = ${au} = 2<sup>${ae}</sup> B<br>Njësi = 2<sup>${re}</sup> / 2<sup>${ae}</sup> = 2<sup>${re - ae}</sup> ⇒ <b>${re - ae} bit</b>` };
+      } },
+      { name: 'Lokacione / bajtë', gen() {
+        if (Math.random() < .5) { const n = pick([8, 16, 20, 24, 32]); return { q: `Sa lokacioneve të ndryshme memorike mund t’u qaset një procesor <b>${n} bitësh</b>?`, type: 'num', answer: 2 ** n, sol: `2<sup>${n}</sup> = <b>${fmt(2 ** n)}</b> lokacione` }; }
+        const [n, u] = pick([[256, 'MB'], [4, 'GB'], [512, 'MB'], [8, 'GB'], [2, 'GB']]);
+        return { q: `Sa bajt (B) kemi në një makinë me <b>${n} ${u}</b>?`, type: 'num', answer: n * UNIT[u][1], sol: `${n} × 2<sup>${UNIT[u][0]}</sup> = <b>${fmt(n * UNIT[u][1])} B</b>` };
+      } },
+      { name: 'Dizajni i RAM-it', gen() {
+        const [M, m] = pick([[4096, 1024], [2048, 512], [8192, 1024], [4096, 2048], [1024, 256], [16384, 4096]]), w = pick([8, 16, 32]);
+        const k = M / m;
+        return { q: `Projektoni <b>${M}×${w}bit</b> RAM duke shfrytëzuar komponenta <b>${m}×${w}bit</b> RAM.`, type: 'nums',
+          fields: [{ label: 'Sa çipa duhen?', answer: k }, { label: 'Bitë adrese gjithsej', answer: Math.log2(M) }, { label: 'Bitë adrese për çdo çip', answer: Math.log2(m) }, { label: 'Hyrje të dekoderit', answer: Math.log2(k) }],
+          sol: `Çipa = ${M} / ${m} = <b>${k}</b> (vendosen “njëri mbi tjetrin”, të gjithë me ${w} bit të dhëna në të njëjtin bus)<br>Adresa: log₂${M} = <b>${Math.log2(M)}</b> bit<br>Çdo çip: log₂${m} = <b>${Math.log2(m)}</b> bitët e ulët (A0–A${Math.log2(m) - 1})<br>Dekoder <b>${Math.log2(k)}→${k}</b> me bitët e lartë; çdo dalje aktivizon CS (chip select) të një çipi.` };
+      } },
+      { name: 'MIPS me procedurë', gen() {
+        const op = pick(['ndryshimin', 'prodhimin', 'shumën']), A = R(5, 60), B = R(2, 20);
+        const ans = op === 'ndryshimin' ? A - B : op === 'prodhimin' ? A * B : A + B, ins = { ndryshimin: 'sub', prodhimin: 'mul', 'shumën': 'add' }[op];
+        const code = `.data\nA: .word ${A}\nB: .word ${B}\n\n.text\nmain:\n    lw $a0, A        # argumenti 1\n    lw $a1, B        # argumenti 2\n    jal llogarit     # thirr procedurën ($ra = adresa e kthimit)\n\n    move $a0, $v0    # rezultati për printim\n    li $v0, 1        # printo numër\n    syscall\n\n    li $v0, 10       # dil\n    syscall\n\nllogarit:\n    ${ins} $v0, $a0, $a1\n    jr $ra           # kthehu te main`;
+        return { q: `Shënoni program në assembler i cili shfrytëzon <b>funksion (procedurë)</b> që shtyp <b>${op}</b> e dy numrave të plotë A = ${A} dhe B = ${B}.`, type: 'mipsproc', vals: { A, B }, answer: ans,
+          sol: `Argumentet në <code>$a0, $a1</code>, rezultati në <code>$v0</code>, thirrja me <code>jal</code>, kthimi me <code>jr $ra</code>. Printohet <b>${ans}</b>.<pre>${esc(code)}</pre>` };
+      } },
+      { name: 'Teori (provim)', gen() {
+        const bank = [
+          ['Çfarë është regjistri i instruksioneve (IR) dhe cili është funksioni i tij?', 'IR është regjistër brenda CPU-s që mban instruksionin që po ekzekutohet në atë moment. Gjatë fazës <i>fetch</i> instruksioni merret nga memoria (nga adresa në PC) dhe vendoset në IR; njësia e kontrollit e lexon nga IR, e dekodon dhe gjeneron sinjalet e kontrollit për ekzekutim.'],
+          ['Definoni RPM dhe diskutoni çfarë do të thotë në kontekst të shpejtësisë së qasjes në disk.', 'RPM = <i>Revolutions Per Minute</i>, numri i rrotullimeve të pjatave të diskut në minutë. Sa më i madh RPM, aq më e vogël vonesa rrotulluese (rotational latency) — koha derisa sektori i kërkuar të vijë nën kokë. Mesatarisht gjysmë rrotullimi: 0,5 × 60/RPM s; p.sh. 7200 RPM ⇒ ≈ 4,17 ms. Koha e qasjes = koha e kërkimit (seek) + vonesa rrotulluese + koha e transferit.'],
+          ['Sqaroni çfarë domethënie ka “fetch an instruction”.', 'Hapi i parë i ciklit fetch–decode–execute: CPU dërgon adresën nga PC (Program Counter) në memorie, lexon instruksionin në atë adresë dhe e vendos në IR; pastaj PC rritet që të tregojë instruksionin e radhës.'],
+          ['Cili është dallimi midis 1K memorie dhe 1K shpejtësi transmetimi (transfer rate)?', 'Te memoria prefikset janë fuqi të 2: 1K = 2¹⁰ = 1024 bajtë. Te shpejtësia e transmetimit (dhe frekuenca, koha) përdoren fuqi të 10: 1K = 1000 (bit/s ose bajt/s).'],
+          ['Vizatoni dhe sqaroni shkurtimisht hierarkinë e niveleve të kompjuterit (Computer Level Hierarchy).', 'Nga lart poshtë:<br>Niveli 6 — Përdoruesi (programet ekzekutuese)<br>Niveli 5 — Gjuhët e nivelit të lartë (C, Java…)<br>Niveli 4 — Gjuha asembler<br>Niveli 3 — Softueri i sistemit (sistemi operativ)<br>Niveli 2 — Gjuha makinë (ISA)<br>Niveli 1 — Kontrolli (mikrokod ose hardwired)<br>Niveli 0 — Logjika digjitale (qarqet, portat)<br>Çdo nivel është makinë virtuale që përkthehet/interpretohet nga niveli poshtë tij.'],
+          ['Vizatoni dhe sqaroni shkurtimisht Modelin e arkitekturës së Von Neumann-it.', 'Përbëhet nga: <b>CPU</b> (njësia e kontrollit + ALU + regjistrat si PC, IR, akumulatori), <b>memoria kryesore</b> që ruan <i>edhe programin edhe të dhënat</i> (stored-program), <b>I/O</b>, të lidhura me <b>bus sistemi</b>. Instruksionet ekzekutohen sekuencialisht me ciklin fetch–decode–execute. Kufizim: “Von Neumann bottleneck” — një rrugë e vetme mes CPU dhe memories.'],
+        ];
+        const [q, a] = pick(bank);
+        return { q, type: 'self', sol: a };
+      } },
+      { name: 'CPI nga provimet', gen() {
+        const exams = [[[1, 2, 4], [3, 2, 1], [1, 2, 3]], [[1, 2, 5], [3, 1, 2], [5, 4, 2]], [[4, 2, 1], [4, 2, 1], [1, 2, 4]], [[1, 3, 4], [3, 2, 1], [4, 3, 1]]];
+        const [cpi, s1, s2] = pick(exams), c = s => s.reduce((a, x, k) => a + x * cpi[k], 0), t = s => s.reduce((a, b) => a + b, 0);
+        return { q: `CPI: A = ${cpi[0]}, B = ${cpi[1]}, C = ${cpi[2]}.<table><tr><th>Sekuenca</th><th>A</th><th>B</th><th>C</th></tr><tr><th>1</th>${s1.map(x => `<td>${x}</td>`).join('')}</tr><tr><th>2</th>${s2.map(x => `<td>${x}</td>`).join('')}</tr></table>Llogaritni numrin e CPU cikleve dhe CPI mesataren për çdo sekuencë.`, type: 'nums',
+          fields: [{ label: 'Sek. 1 — cikle', answer: c(s1) }, { label: 'Sek. 1 — CPI', answer: c(s1) / t(s1) }, { label: 'Sek. 2 — cikle', answer: c(s2) }, { label: 'Sek. 2 — CPI', answer: c(s2) / t(s2) }],
+          sol: [s1, s2].map((s, k) => `Sek. ${k + 1}: ${s.map((x, j) => `${x}·${cpi[j]}`).join(' + ')} = <b>${c(s)}</b> cikle; CPI = ${c(s)}/${t(s)} = <b>${fmt(r2(c(s) / t(s)))}</b>`).join('<br>') };
+      } },
+    ]
+  },
 ];
 
 function mipsSolution(tpl, v, ans) {
@@ -634,6 +721,38 @@ function showEx(L, ex, next) {
       done(ok, ok ? '✔ Saktë!' : '✘ Disa rreshta janë gabim (me të kuqe).');
     };
   }
+  if (ex.type === 'nums') {
+    inp.innerHTML = ex.fields.map((f, k) => `<div class="row"><span style="min-width:170px">${f.label}</span><input type="text" id="f${k}" class="${f.bin ? 'mono' : ''}" autocomplete="off" spellcheck="false"></div>`).join('') + `<div class="row"><button class="btn" id="chk">Kontrollo</button></div>`;
+    $('#chk').onclick = () => {
+      let all = true;
+      ex.fields.forEach((f, k) => {
+        const el = $('#f' + k), v = el.value;
+        const ok = f.bin ? v.replace(/[\s_|]/g, '') === f.answer : close(parseNum(v), f.answer);
+        el.style.borderColor = ok ? 'var(--ok)' : 'var(--bad)'; all = all && ok;
+      });
+      done(all, all ? '✔ Të gjitha të sakta!' : '✘ Fushat me të kuqe janë gabim.');
+    };
+  }
+  if (ex.type === 'self') {
+    inp.innerHTML = `<textarea id="own" style="min-height:120px;font-family:inherit" placeholder="Shkruaj përgjigjen tënde këtu, pastaj krahasoje me zgjidhjen..."></textarea><div class="row"><button class="btn" id="rev">Krahaso me zgjidhjen</button><span id="grade" style="display:none"><button class="btn ghost" id="g1">✔ E dija</button> <button class="btn ghost" id="g0">✘ Nuk e dija</button></span></div>`;
+    $('#rev').onclick = () => { sol.classList.add('show'); $('#grade').style.display = 'inline'; };
+    $('#g1').onclick = () => done(true, '✔ Shkëlqyeshëm!'); $('#g0').onclick = () => done(false, 'Lexoje zgjidhjen dhe provo përsëri më vonë.');
+    $('#showSol').style.display = 'none';
+  }
+  if (ex.type === 'mipsproc') {
+    const starter = `.data\nA: .word ${ex.vals.A}\nB: .word ${ex.vals.B}\n\n.text\nmain:\n    \n`;
+    inp.innerHTML = `<textarea id="code" spellcheck="false">${esc(starter)}</textarea><div class="row"><button class="btn" id="chk">▶ Ekzekuto & kontrollo</button></div><div id="dump"></div>`;
+    $('#chk').onclick = () => {
+      const src = $('#code').value; let res;
+      try { res = runMips(src); } catch (e) { fb.className = 'fb bad'; fb.textContent = '⚠ ' + e.message; return; }
+      $('#dump').innerHTML = `<div class="hint dump" style="margin-top:10px"><b>Output:</b> ${res.out.join(' ') || '—'}</div>`;
+      const probs = [];
+      if (!/\bjal\b/.test(src) || !/\bjr\s+\$ra\b/.test(src)) probs.push('përdor procedurë: thirre me jal dhe kthehu me jr $ra');
+      if (!res.out.includes(String(ex.answer))) probs.push(`programi duhet të printojë ${ex.answer} (syscall me $v0 = 1, vlera në $a0)`);
+      if (!res.exited) probs.push('mbylle programin me li $v0, 10 + syscall');
+      done(!probs.length, probs.length ? '✘ ' + probs.join('; ') + '.' : `✔ Saktë! Printoi ${ex.answer}`);
+    };
+  }
   if (ex.type === 'mips') {
     const starter = `.data\nA: .word ${ex.vals.A}\nB: .word ${ex.vals.B}\nC: .word ${ex.vals.C}\nD: .word ${ex.vals.D}\nresult: .word 0\n\n.text\nmain:\n    lw $t0, A\n    \n`;
     inp.innerHTML = `<textarea id="code" spellcheck="false">${esc(starter)}</textarea><div class="row"><button class="btn" id="chk">▶ Ekzekuto & kontrollo</button><button class="btn ghost" id="clr">Fillo nga e para</button></div><div id="dump"></div>`;
@@ -661,6 +780,9 @@ function route() {
   current = L ? L.id : null; renderNav(); $('#nav').classList.remove('open');
   L ? lecture(L) : home(); window.scrollTo(0, 0);
 }
+const applyTheme = t => { document.documentElement.dataset.theme = t; $('#themeBtn').textContent = t === 'dark' ? '☀️' : '🌙'; };
+applyTheme(localStorage.getItem('aokTheme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+$('#themeBtn').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('aokTheme', t); applyTheme(t); };
 $('#menuBtn').onclick = () => $('#nav').classList.toggle('open');
 window.addEventListener('hashchange', route);
 renderScore(); route();
