@@ -9,7 +9,7 @@ const app = read('app.js');
 const block = (from, to) => { const a = app.indexOf(from), b = app.indexOf(to, a); assert.ok(a >= 0 && b > a, `markers not found: ${from}`); return app.slice(a, b); };
 const code = read('kolokviumi2.js') + block('// ---------- helpers', '// ---------- progress') +
   block('// ---------- answer fields', '// ---------- end answer fields') + app.match(/^const MCQ = .*$/m)[0] +
-  '\n;({ hamming7, expandMemory, expansionExercise, decoderExercise, hammingExercise, buildMock, checkField, K2_SECTIONS, SHORT, CHOICE })';
+  '\n;({ hamming7, expandMemory, expansionExercise, decoderExercise, hammingExercise, buildMock, checkField, K2_SECTIONS, SHORT, CHOICE, COURSE_TASKS })';
 const k = vm.runInNewContext(code);
 const plain = x => JSON.parse(JSON.stringify(x));
 
@@ -29,6 +29,15 @@ test('memory expansion matches the examples solved in the slides', () => {
   assert.deepEqual(plain(k.expandMemory(128, 4, 128, 16)), { type: 'Horizontal', chips: 4, ranges: [[0, 3], [4, 7], [8, 11], [12, 15]] });
   assert.deepEqual(plain(k.expandMemory(256, 8, 1024, 8)), { type: 'Vertikal', chips: 4, ranges: [[0, 255], [256, 511], [512, 767], [768, 1023]] });
   assert.deepEqual(plain(k.expandMemory(1024, 8, 2048, 8)), { type: 'Vertikal', chips: 2, ranges: [[0, 1023], [1024, 2047]] });
+});
+
+test('the course tasks need the right number of chips', () => {
+  const chips = k.COURSE_TASKS.map(([cl, cb, ml, mb]) => { const x = k.expandMemory(cl, cb, ml, mb); return x.type[0] + x.chips; });
+  assert.deepEqual(plain(chips), ['H4', 'V4', 'V2', 'H4', 'V4', 'H2', 'V2', 'H2']);
+});
+
+test('no theory question appears twice in a topic', () => {
+  for (const bank of [...Object.values(k.SHORT), ...Object.values(k.CHOICE)]) assert.equal(new Set(bank.map(q => q[0])).size, bank.length);
 });
 
 test('address ranges are checked exactly and accept common spellings', () => {

@@ -66,10 +66,14 @@ const SHORT = {
     ['Çfarë është një interrupt?', 'Një sinjal që pajisja i dërgon CPU-së kur ka mbaruar. CPU ndalet pak, e trajton, pastaj vazhdon aty ku ishte.'],
     ['Çfarë është DMA dhe kur përdoret?', 'Një modul që i kalon të dhënat direkt në RAM, pa CPU-në, dhe dërgon një interrupt në fund. Përdoret për transferime të mëdha, si file, video dhe disk.'],
     ['Çfarë është busy waiting?', 'CPU e pyet pajisjen pa pushim „Mbarove?“ dhe gjatë kësaj kohe nuk bën punë të dobishme. Ndodh te Programmed I/O.'],
-    ['Cili është dallimi mes memory-mapped I/O dhe isolated I/O?', 'Te memory-mapped pajisja ka adresë si RAM-i dhe përdoren të njëjtat instruksione (lw, sw). Te isolated pajisjet kanë adresa të veçanta dhe instruksione të veçanta, p.sh. IN dhe OUT.'],
+    ['Cili është dallimi mes memory-mapped I/O dhe isolated I/O?', 'Te memory-mapped pajisja ka adresë si RAM-i dhe përdoren të njëjtat instruksione (lw, sw). Te isolated pajisjet kanë adresa të veçanta dhe instruksione të veçanta, p.sh. IN dhe OUT. <span class="hint">(Leksioni 12 e shpjegon ndryshe: hapësira e adresave është e njëjtë dhe një linjë komande tregon nëse adresa është e memories apo e I/O.)</span>'],
     ['Çfarë është driver-i?', 'Një program i vogël që i përkthen komandat e sistemit operativ për një pajisje të caktuar, p.sh. për një printer.'],
     ['Çfarë bën sistemi operativ për I/O?', 'Përdor driver-at, e fsheh ndërlikimin nga programet, menaxhon buffer-at, vendos radhën e kërkesave dhe mbron pajisjet nga përdorimi pa leje.'],
     ['Çfarë është buffer-i dhe pse duhet?', 'Një zonë ku të dhënat ruhen përkohësisht derisa pala tjetër të jetë gati. Balancon shpejtësitë e ndryshme.'],
+    ['Cilat janë funksionet e modulit I/O?', 'Kontrolli dhe koordinimi në kohë, komunikimi me CPU-në, komunikimi me pajisjen, ruajtja e përkohshme e të dhënave (buffering) dhe zbulimi i gabimeve.'],
+    ['Çfarë i tregon CPU kontrollerit të DMA-së para transferimit?', 'Nëse kërkohet Read apo Write, adresën e pajisjes I/O, adresën e fillimit në memorie dhe sa bajt do të kalojnë.'],
+    ['Çfarë bën CPU kur merr një interrupt?', 'E ruan gjendjen (PC dhe regjistrat), ekzekuton rutinën e sistemit operativ që e trajton interrupt-in, pastaj e rikthen gjendjen dhe vazhdon programin.'],
+    ['Pse DMA është më e mirë se interrupt-et për blloqe të mëdha të dhënash?', 'Me interrupt-e CPU ndërhyn në çdo transferim. Me DMA ajo jep vetëm komandën në fillim dhe njoftohet një herë në fund.'],
   ],
   cache: [
     ['Çfarë është memoria cache dhe pse përdoret?', 'Një memorie e vogël dhe shumë e shpejtë mes CPU-së dhe RAM-it. Mban kopje të të dhënave që përdoren shpesh, që CPU të mos presë RAM-in çdo herë.'],
@@ -82,6 +86,16 @@ const SHORT = {
     ['Cili është problemi i direct mapping?', 'Dy blloqe që kanë të njëjtin vend në cache e nxjerrin njëri-tjetrin, edhe kur ka vende të tjera bosh. Kjo quhet conflict miss.'],
     ['Çfarë është set associative mapping?', 'Një zgjidhje e mesme: blloku shkon në një grup (set) të caktuar, por brenda grupit mund të zërë cilindo vend.'],
     ['Cili është dallimi mes cache miss dhe page fault?', 'Te cache miss e dhëna mungon në cache dhe merret nga niveli tjetër i memories. Te page fault faqja mungon në RAM dhe merret nga disku, prandaj është shumë më i ngadaltë.'],
+    ['Çfarë janë hit rate dhe miss rate?', 'Hit rate është përqindja e aksesimeve që gjenden në cache. Miss rate = 1 − hit rate.'],
+    ['Çfarë është blloku te cache dhe pse kopjohet i gjithë?', 'Është sasia më e vogël e të dhënave që zhvendoset mes dy niveleve. Kopjohet i gjithë sepse, nga lokaliteti hapësinor, së shpejti mund të duhen edhe të dhënat afër.'],
+    ['Si e di cache-i direct mapped nëse ka hit?', 'Shikon vendin e caktuar për atë bllok: valid bit duhet të jetë 1 dhe tag-u duhet të përputhet me tag-un e adresës. Përndryshe është miss.'],
+    ['Cilat janë përparësia dhe mangësia e direct mapping?', 'Përparësia: është i lirë, sepse kontrollohet vetëm një vend. Mangësia: dy blloqe me të njëjtin vend zëvendësojnë vazhdimisht njëri-tjetrin.'],
+    ['Cilat janë përparësia dhe mangësia e fully associative?', 'Përparësia: blloku vendoset kudo, prandaj nuk ka konflikt për një vend të vetëm. Mangësia: duhet harduer i shtrenjtë që i krahason të gjitha vendet në paralel.'],
+    ['Pse fully associative ka nevojë për algoritëm zëvendësimi, kurse direct mapping jo?', 'Te fully associative, kur cache-i është plot, duhet zgjedhur cili bllok hiqet. Te direct mapping blloku ka vetëm një vend, prandaj nuk ka çfarë të zgjidhet.'],
+    ['Cili është dallimi mes adresës virtuale dhe adresës fizike?', 'Adresa virtuale është ajo që gjeneron CPU për programin. Adresa fizike është vendi real në memorien kryesore.'],
+    ['Cili është dallimi mes faqes (page) dhe page frame?', 'Faqja është bllok i memories virtuale, kurse page frame është bllok i memories fizike. Të dyja kanë të njëjtën madhësi.'],
+    ['Çfarë ndodh hap pas hapi kur ka page fault?', 'Valid bit në page table është 0, prandaj kontrolli i kalon sistemit operativ. Ai e sjell faqen nga disku (duke hequr një tjetër nëse duhet), e përditëson page table dhe instruksioni riniset.'],
+    ['Pse e shpejton TLB punën?', 'Pa TLB çdo aksesim kërkon dy hyrje në memorie: një për page table dhe një për të dhënën. TLB është si cache për page table brenda procesorit, prandaj e para shpesh nuk duhet.'],
   ],
 };
 
@@ -120,6 +134,9 @@ const CHOICE = {
     ['Cila është radha nga CPU te pajisja?', 'CPU ↔ bus-i ↔ moduli I/O ↔ pajisja', ['CPU ↔ pajisja ↔ bus-i ↔ moduli I/O', 'CPU ↔ moduli I/O ↔ bus-i ↔ pajisja', 'Moduli I/O ↔ CPU ↔ pajisja ↔ bus-i'], 'CPU nuk flet kurrë direkt me pajisjen.'],
     ['Çfarë ndryshon nga Programmed I/O te DMA?', 'Sa kohë humb CPU', ['Pajisja bëhet më e shpejtë', 'RAM-i bëhet më i madh', 'Bus-i merr më shumë linja'], 'Pajisja nuk bëhet më e shpejtë, por CPU lirohet.'],
     ['Kush vendos radhën e kërkesave për disk?', 'Sistemi operativ', ['Address bus', 'Përdoruesi', 'Tastiera'], 'Ai menaxhon edhe buffer-at, driver-at dhe mbrojtjen.'],
+    ['Çfarë ruan CPU para se ta trajtojë një interrupt?', 'PC dhe regjistrat', ['Të gjithë RAM-in', 'Vetëm adresën e printerit', 'Asgjë'], 'Kështu mund të vazhdojë programin aty ku ishte.'],
+    ['Cila NUK është punë e modulit I/O?', 'Ekzekutimi i programit të përdoruesit', ['Ruajtja e përkohshme e të dhënave', 'Zbulimi i gabimeve', 'Komunikimi me CPU-në'], 'Programin e ekzekuton CPU.'],
+    ['Cila NUK i duhet DMA-së nga CPU para transferimit?', 'Fjalëkalimi i përdoruesit', ['Adresa e fillimit në memorie', 'Numri i bajtëve', 'Read apo Write'], 'I duhet edhe adresa e pajisjes I/O.'],
   ],
   cache: [
     ['Ku ndodhet cache-i?', 'Mes CPU-së dhe RAM-it', ['Mes RAM-it dhe diskut', 'Brenda modulit I/O', 'Në hard disk'], 'Është më i vogël dhe më i shpejtë se RAM-i.'],
@@ -131,6 +148,14 @@ const CHOICE = {
     ['Cila radhë shkon nga më e shpejta te më e ngadalta?', 'Regjistrat, cache, RAM, disku', ['RAM, cache, regjistrat, disku', 'Disku, RAM, cache, regjistrat', 'Cache, regjistrat, disku, RAM'], 'Sa më afër CPU-së, aq më e shpejtë dhe më e vogël.'],
     ['Një program përdor të njëjtën variabël shumë herë me radhë. Cili lokalitet është?', 'Lokaliteti kohor', ['Lokaliteti hapësinor', 'Page fault', 'Direct mapping'], 'E njëjta e dhënë përdoret përsëri së shpejti.'],
     ['Kush e trajton page fault-in?', 'Sistemi operativ', ['Printeri', 'Dekoderi i çipave', 'Data bus'], 'Ai e gjen faqen në disk dhe e vendos në RAM.'],
+    ['Hit rate është 95%. Sa është miss rate?', '5%', ['95%', '50%', '0%'], 'Miss rate = 1 − hit rate.'],
+    ['Kur ka hit te direct mapping?', 'Kur valid bit është 1 dhe tag-u përputhet', ['Kur vetëm valid bit është 1', 'Kur vetëm tag-u përputhet', 'Kur cache-i është bosh'], 'Duhen të dy kushtet.'],
+    ['Blloqet 0 dhe 4 kanë të njëjtin vend në cache dhe përdoren me radhë: 0, 4, 0, 4. Çfarë ndodh te direct mapping?', 'Zëvendësojnë vazhdimisht njëri-tjetrin', ['Të dy qëndrojnë në cache', 'Ndodh page fault çdo herë', 'Cache-i zgjerohet vetë'], 'Kjo është mangësia kryesore e direct mapping.'],
+    ['Cila teknikë kërkon algoritëm zëvendësimi?', 'Fully associative', ['Direct mapping', 'Memory-mapped I/O', 'Asnjëra'], 'Te direct mapping blloku ka vetëm një vend të mundshëm.'],
+    ['Cilën adresë gjeneron CPU kur përdoret memoria virtuale?', 'Adresën virtuale', ['Adresën fizike', 'Adresën e diskut', 'Numrin e çipit'], 'Pastaj ajo përkthehet në adresë fizike.'],
+    ['Si quhen blloqet në të cilat ndahet memoria fizike?', 'Page frames', ['Pages', 'Tag-e', 'Buffer-a'], 'Faqet (pages) janë blloqet e memories virtuale.'],
+    ['Valid bit në page table është 0. Çfarë do të thotë?', 'Faqja nuk është në memorien kryesore', ['Faqja është në RAM', 'Adresa është gabim', 'TLB është plot'], 'Gjenerohet page fault.'],
+    ['Pa TLB, sa aksesime të memories duhen për një të dhënë?', 'Dy', ['Një', 'Asnjë', 'Dhjetë'], 'Një për page table dhe një për vetë të dhënën.'],
   ],
 };
 
@@ -146,6 +171,11 @@ const SITUATIONS = [
 ];
 
 // ---------- exercises ----------
+// [chip loc, chip bits, memory loc, memory bits] from the slides, the preparation PDF and the extra sheets
+const COURSE_TASKS = [
+  [128, 4, 128, 16], [256, 8, 1024, 8], [1024, 8, 2048, 8], [256, 4, 256, 16], [512, 8, 2048, 8],
+  [1024, 8, 1024, 16], [512, 8, 1024, 8], [512, 4, 512, 8],
+];
 function expansionExercise(horizontal, given) {
   let cl, cb, ml, mb;
   if (given) [cl, cb, ml, mb] = given;
@@ -279,7 +309,7 @@ const K2_SECTIONS = [
       <li>Bitet e tepërta të adresës shkojnë te <b>dekoderi</b>, që ndez vetëm një çip.</li>
       <li>1K = 1024, 2K = 2048.</li></ul>${readAll(SHORT.mem)}`,
     gens: [mcqGen('mem', CHOICE.mem), shortGen('mem', SHORT.mem),
-      { name: 'Detyrë: zgjerimi', gen: () => expansionExercise(pick([true, false])) },
+      { name: 'Detyrë: zgjerimi', gen: () => Math.random() < 0.5 ? expansionExercise(null, draw('mem-course', COURSE_TASKS)) : expansionExercise(pick([true, false])) },
       { name: 'Detyrë: bitet e adresës', gen: decoderExercise }],
   },
   {
@@ -300,7 +330,7 @@ const K2_SECTIONS = [
     cheat: `<ul><li>Rruga: <b>CPU ↔ bus-i ↔ moduli I/O ↔ pajisja</b>.</li>
       <li><b>Moduli I/O</b>: përkthen, mban buffer, raporton READY / BUSY / ERROR.</li>
       <li><b>Bus-i</b>: data = çfarë, address = ku, control = çfarë të bëjë (Read / Write).</li>
-      <li><b>Memory-mapped</b>: pajisja si RAM (lw / sw). <b>Isolated</b>: instruksione të veçanta (IN / OUT).</li>
+      <li><b>Memory-mapped</b>: pajisja si RAM (lw / sw). <b>Isolated</b>: instruksione të veçanta (IN / OUT).<br><span class="hint">Leksioni 12 e shpjegon ndryshe isolated: e njëjta hapësirë adresash, dhe një linjë komande tregon nëse adresa është e memories apo e I/O.</span></li>
       <li><b>Sistemi operativ</b>: driver, buffer, radha e kërkesave, mbrojtja.</li></ul>
       <div class="scroll"><table><tr><th>Teknika</th><th>Pica</th><th>CPU</th></tr>
       <tr><th>Programmed I/O</th><td>rri te dera</td><td>pret (busy waiting)</td></tr>
@@ -313,11 +343,12 @@ const K2_SECTIONS = [
   {
     id: 'k2-cache', week: 'Kolokviumi 2', title: 'Cache dhe memoria virtuale',
     desc: 'Hit dhe miss, mapping, page fault, TLB',
-    cheat: `<p class="note"><b>Jo nga slajdet.</b> PDF-ja e përgatitjes pyet për këtë temë, por ligjërata nuk ishte mes materialeve. Krahasoje me shënimet e tua.</p>
+    cheat: `<p class="hint">Sipas leksioneve 10, 11-1 dhe 11-2.</p>
       <ul><li><b>Cache</b>: memorie e vogël dhe e shpejtë mes CPU-së dhe RAM-it.</li>
-      <li><b>Hit</b> = gjendet në cache. <b>Miss</b> = nuk gjendet, merret nga niveli tjetër.</li>
+      <li><b>Hit</b> = gjendet në cache. <b>Miss</b> = nuk gjendet, merret nga niveli tjetër. Miss rate = 1 − hit rate.</li>
       <li><b>Direct mapping</b>: një vend i vetëm për çdo bllok. <b>Fully associative</b>: çdo vend.</li>
-      <li><b>Memoria virtuale</b>: faqet që nuk janë në RAM mbahen në disk.</li>
+      <li>Hit te direct mapping = <b>valid bit 1</b> dhe <b>tag-u përputhet</b>.</li>
+      <li><b>Memoria virtuale</b>: faqet që nuk janë në RAM mbahen në disk. Faqja (page) është bllok virtual, page frame është bllok fizik.</li>
       <li><b>Page fault</b>: faqja nuk është në RAM. <b>TLB</b>: ruan përkthimet e fundit virtuale → fizike.</li></ul>${readAll(SHORT.cache)}`,
     gens: [mcqGen('cache', CHOICE.cache), shortGen('cache', SHORT.cache)],
   },
