@@ -24,6 +24,27 @@ function parseNum(s) {
 }
 const close = (u, a) => Math.abs(u - a) <= Math.max(0.011, Math.abs(a) * 0.005);
 
+// ---------- answer fields ----------
+// A field is a number, a bit string (bin), an address range (range) or a choice (opts)
+function checkField(f, v) {
+  if (f.opts) return v === f.answer;
+  if (f.bin) return v.replace(/[\s_|]/g, '') === f.answer;
+  if (f.range) { const p = v.split(/[-–—]/).map(parseNum); return p.length === 2 && p[0] === f.range[0] && p[1] === f.range[1]; }
+  return close(parseNum(v), f.answer);
+}
+function fieldRow(f, id) {
+  const input = f.opts
+    ? `<select id="${id}"><option value="">Zgjidh</option>${f.opts.map(o => `<option>${o}</option>`).join('')}</select>`
+    : `<input type="text" id="${id}" class="${f.bin ? 'mono' : ''}" placeholder="${f.placeholder || ''}" autocomplete="off" spellcheck="false">`;
+  return `<div class="row"><label class="flabel" for="${id}">${f.label}</label>${input}</div>`;
+}
+function markField(f, id) {
+  const el = $('#' + id), ok = checkField(f, el.value);
+  el.style.borderColor = ok ? 'var(--ok)' : 'var(--bad)'; el.setAttribute('aria-invalid', !ok);
+  return ok;
+}
+// ---------- end answer fields ----------
+
 // ---------- progress ----------
 const store = JSON.parse(localStorage.getItem('aokLab') || '{}');
 const save = () => localStorage.setItem('aokLab', JSON.stringify(store));
@@ -605,6 +626,8 @@ const LECTURES = [
   },
 ];
 
+LECTURES.unshift(...K2_SECTIONS); // from kolokviumi2.js: the next exam comes first
+
 function mipsSolution(tpl, v, ans) {
   const regOf = { A: '$t0', B: '$t1', C: '$t2', D: '$t3' };
   // build ops respecting precedence (left to right for * /, then + -)
@@ -650,6 +673,7 @@ function home() {
   $('#reset').onclick = () => { if (confirm('Të fshihet progresi?')) { Object.keys(store).forEach(k => delete store[k]); save(); renderNav(); renderScore(); home(); } };
 }
 function lecture(L, gi = 0) {
+  if (L.render) return L.render(L);
   $('#main').innerHTML = `<span class="hint">${L.week}</span><h1>${L.title}</h1><p class="sub">${L.desc}</p>
     <div class="card cheat"><b>📌 Kujtesë</b>${L.cheat}</div>
     <h2>Ushtrime</h2>
@@ -659,8 +683,15 @@ function lecture(L, gi = 0) {
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === b));
     gi = b.dataset.g; newEx();
   });
-  const newEx = () => { const g = gi === 'mix' ? pick(L.gens) : L.gens[gi]; showEx(L, g.gen(), newEx); };
+  const newEx = () => { const g = gi === 'mix' ? pickMixed(L.gens) : L.gens[gi]; showEx(L, g.gen(), newEx); };
   newEx();
+}
+
+// Sections with theory give about 70% theory and 30% exercises
+function pickMixed(gens) {
+  const theory = gens.filter(g => g.theory), rest = gens.filter(g => !g.theory);
+  if (!theory.length || !rest.length) return pick(gens);
+  return pick(Math.random() < 0.7 ? theory : rest);
 }
 
 function showEx(L, ex, next) {
@@ -722,14 +753,9 @@ function showEx(L, ex, next) {
     };
   }
   if (ex.type === 'nums') {
-    inp.innerHTML = ex.fields.map((f, k) => `<div class="row"><span style="min-width:170px">${f.label}</span><input type="text" id="f${k}" class="${f.bin ? 'mono' : ''}" autocomplete="off" spellcheck="false"></div>`).join('') + `<div class="row"><button class="btn" id="chk">Kontrollo</button></div>`;
+    inp.innerHTML = ex.fields.map((f, k) => fieldRow(f, 'f' + k)).join('') + `<div class="row"><button class="btn" id="chk">Kontrollo</button></div>`;
     $('#chk').onclick = () => {
-      let all = true;
-      ex.fields.forEach((f, k) => {
-        const el = $('#f' + k), v = el.value;
-        const ok = f.bin ? v.replace(/[\s_|]/g, '') === f.answer : close(parseNum(v), f.answer);
-        el.style.borderColor = ok ? 'var(--ok)' : 'var(--bad)'; all = all && ok;
-      });
+      const all = ex.fields.map((f, k) => markField(f, 'f' + k)).every(Boolean);
       done(all, all ? '✔ Të gjitha të sakta!' : '✘ Fushat me të kuqe janë gabim.');
     };
   }
