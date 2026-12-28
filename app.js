@@ -670,7 +670,7 @@ function home() {
   <div class="grid">${LECTURES.map(L => { const s = store[L.id] || { ok: 0, tot: 0 }; return `<div class="card lec-card" data-go="${L.id}"><span class="hint">${L.week}</span><h3>${L.title}</h3><div class="hint">${L.desc}</div><div class="bar"><i style="width:${s.tot ? Math.round(s.ok / s.tot * 100) : 0}%"></i></div><div class="hint" style="margin-top:6px">${s.tot ? `${s.ok}/${s.tot} të sakta` : 'Fillo'}</div></div>`; }).join('')}</div>
   <div class="card"><b>Këshillë:</b> numrat mund t’i shkruani me presje (<code>2,83</code>) ose pikë (<code>2.83</code>), me ose pa hapësira (<code>1 048 576</code>). Pranohen edhe <code>2^20</code> dhe <code>3*10^9</code>. Progresi ruhet në këtë shfletues. <button class="btn ghost" id="reset" style="margin-left:8px">Rifillo progresin</button></div>`;
   document.querySelectorAll('[data-go]').forEach(el => el.onclick = () => location.hash = el.dataset.go);
-  $('#reset').onclick = () => { if (confirm('Të fshihet progresi?')) { Object.keys(store).forEach(k => delete store[k]); save(); renderNav(); renderScore(); home(); } };
+  $('#reset').onclick = () => { if (confirm('Të fshihet progresi?')) { Object.keys(store).forEach(k => delete store[k]); localStorage.removeItem('aokRead'); save(); renderNav(); renderScore(); home(); } };
 }
 function lecture(L, gi = 0) {
   if (L.render) return L.render(L);
@@ -802,9 +802,11 @@ function showEx(L, ex, next) {
 }
 
 function route() {
-  const id = location.hash.slice(1); const L = LECTURES.find(l => l.id === id);
+  const [id, part] = location.hash.slice(1).split('/'); const L = LECTURES.find(l => l.id === id);
   current = L ? L.id : null; renderNav(); $('#nav').classList.remove('open');
-  L ? lecture(L) : home(); window.scrollTo(0, 0);
+  L ? lecture(L) : home();
+  const target = part && document.getElementById(part); // e.g. #k2-meso/cache
+  target ? target.scrollIntoView() : window.scrollTo(0, 0);
 }
 const applyTheme = t => { document.documentElement.dataset.theme = t; $('#themeBtn').textContent = t === 'dark' ? '☀️' : '🌙'; };
 applyTheme(localStorage.getItem('aokTheme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));

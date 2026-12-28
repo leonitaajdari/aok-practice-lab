@@ -75,6 +75,19 @@ th{background:var(--code)}
 .read summary{cursor:pointer;padding:10px 0;min-height:44px;color:var(--accent);font-weight:600}
 .note{background:var(--bad-soft);padding:10px 14px;border-radius:9px}
 .btn.ghost[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.lesson{scroll-margin-top:84px}
+.lesson h2{margin-top:.2em}
+.lesson h3{font-size:1.05rem;margin:1.5em 0 .4em}
+.lesson li{margin:.3em 0}
+.toc a,.readlink{display:inline-block;padding:10px 0;color:var(--accent);font-weight:600}
+.flow,.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.fbox{border:1px solid var(--accent);border-radius:9px;padding:8px 12px;background:var(--accent-soft);text-align:center}
+.farrow{color:var(--muted)}
+.know{border-left:4px solid var(--ok);background:var(--ok-soft);border-radius:9px;padding:12px 16px;margin-top:20px}
+.know ul{margin:.4em 0 0;padding-left:1.2em}
+.readbox{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding-right:12px;cursor:pointer}
+.readbox input{width:22px;height:22px}
+.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:9px;background:var(--accent);color:var(--on-accent);text-decoration:none}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (max-width:800px){
   .menu-btn{display:block}

@@ -7,9 +7,9 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 // Load the real helpers from app.js, without the parts that need a browser
 const app = read('app.js');
 const block = (from, to) => { const a = app.indexOf(from), b = app.indexOf(to, a); assert.ok(a >= 0 && b > a, `markers not found: ${from}`); return app.slice(a, b); };
-const code = read('kolokviumi2.js') + block('// ---------- helpers', '// ---------- progress') +
+const code = read('mesimi.js') + read('kolokviumi2.js').replace("'use strict';", '') + block('// ---------- helpers', '// ---------- progress') +
   block('// ---------- answer fields', '// ---------- end answer fields') + app.match(/^const MCQ = .*$/m)[0] +
-  '\n;({ hamming7, expandMemory, expansionExercise, decoderExercise, hammingExercise, buildMock, checkField, K2_SECTIONS, SHORT, CHOICE, COURSE_TASKS })';
+  '\n;({ hamming7, expandMemory, expansionExercise, decoderExercise, hammingExercise, buildMock, checkField, K2_SECTIONS, SHORT, CHOICE, COURSE_TASKS, LESSONS, lessonFor })';
 const k = vm.runInNewContext(code);
 const plain = x => JSON.parse(JSON.stringify(x));
 
@@ -38,6 +38,27 @@ test('the course tasks need the right number of chips', () => {
 
 test('no theory question appears twice in a topic', () => {
   for (const bank of [...Object.values(k.SHORT), ...Object.values(k.CHOICE)]) assert.equal(new Set(bank.map(q => q[0])).size, bank.length);
+});
+
+test('every theory question belongs to a reading part, and every part is used', () => {
+  const used = new Set();
+  for (const bank of [k.SHORT, k.CHOICE]) for (const [topic, qs] of Object.entries(bank)) for (const [q] of qs) {
+    const id = k.lessonFor(topic, q);
+    assert.ok(k.LESSONS.some(l => l.id === id), q);
+    used.add(id);
+  }
+  assert.equal(used.size, k.LESSONS.length);
+});
+
+test('each reading part explains the terms its questions use', () => {
+  const terms = {
+    mem: ['128 x 4', 'adresën', 'Dekoderi', 'lokacionin brenda çipit', 'vetëm një'],
+    ham: ['1011', 'ECC', 'Pariteti çift', '4 + 2', '1, 3, 5, 7', '2, 3, 6, 7', '4, 5, 6, 7', '0110011'],
+    io: ['READY', 'BUSY', 'ERROR', 'buffer', 'Control bus', 'Processor–Memory', 'lw', 'IN', 'busy waiting', 'PC dhe regjistrat', 'DMA', 'driver', 'radhën', 'prekje', 'zbulimi i gabimeve'],
+    cache: ['Lokaliteti kohor', 'Lokaliteti hapësinor', 'bllok', 'Miss rate', 'valid bit', 'tag-u', 'conflict miss', 'Set associative', 'algoritëm zëvendësimi', 'regjistrat'],
+    vm: ['Adresa virtuale', 'Adresa fizike', 'page frames', 'Page table', 'dy aksesime', 'TLB', 'sistemit operativ', 'Cache miss'],
+  };
+  for (const l of k.LESSONS) for (const t of terms[l.id]) assert.ok(l.body.includes(t), l.id + ': ' + t);
 });
 
 test('address ranges are checked exactly and accept common spellings', () => {

@@ -33,8 +33,8 @@ function draw(key, bank) {
   if (!decks[key] || !decks[key].length) decks[key] = shuffle(bank);
   return decks[key].pop();
 }
-const mcqGen = (key, bank) => ({ name: 'Teori: zgjedhje', theory: true, gen() { const [q, a, wrong, why] = draw(key + '-mcq', bank); return MCQ(q, a, wrong, `<b>${a}</b>. ${why}`); } });
-const shortGen = (key, bank) => ({ name: 'Teori: përgjigje e shkurtër', theory: true, gen() { const [q, a] = draw(key + '-short', bank); return { q: `${q} <span class="hint">(1–2 fjali)</span>`, type: 'self', sol: a }; } });
+const mcqGen = (key, bank) => ({ name: 'Teori: zgjedhje', theory: true, gen() { const [q, a, wrong, why] = draw(key + '-mcq', bank); return MCQ(q, a, wrong, `<b>${a}</b>. ${why}${lessonLink(key, q)}`); } });
+const shortGen = (key, bank) => ({ name: 'Teori: përgjigje e shkurtër', theory: true, gen() { const [q, a] = draw(key + '-short', bank); return { q: `${q} <span class="hint">(1–2 fjali)</span>`, type: 'self', sol: a + lessonLink(key, q) }; } });
 const readAll = bank => `<details class="read"><summary>Lexo të gjitha pyetjet me përgjigje (${bank.length})</summary>${bank.map(([q, a]) => `<p><b>${q}</b><br>${a}</p>`).join('')}</details>`;
 
 // ---------- theory: short answers [question, model answer] ----------
@@ -293,6 +293,10 @@ function renderMock(L, original = true) {
 
 // ---------- sections shown in the menu ----------
 const K2_SECTIONS = [
+  {
+    id: 'k2-meso', week: 'Kolokviumi 2', title: 'Mëso për kolokviumin', render: renderLearn,
+    desc: 'I gjithë materiali për të lexuar, i ndarë në 5 pjesë',
+  },
   {
     id: 'k2-provim', week: 'Kolokviumi 2', title: 'Provo kolokviumin', render: renderMock,
     desc: '8 pyetje teorike dhe 3 detyra, si në PDF-në e përgatitjes',
